@@ -27,8 +27,8 @@ body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Ar
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.app{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-header.top{position:sticky;top:0;z-index:5;background:var(--head,var(--accent));color:var(--accent-ink);padding:10px 12px 12px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;border-radius:0 0 18px 18px;box-shadow:0 4px 18px rgba(0,0,0,.12)}
+.app{max-width:640px;margin:0 auto;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header.top{position:sticky;top:0;z-index:5;transform:translateZ(0);background:var(--head,var(--accent));color:var(--accent-ink);padding:10px 12px 12px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;border-radius:0 0 18px 18px;box-shadow:0 4px 18px rgba(0,0,0,.12)}
 .who{flex:1;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);border:0;border-radius:14px;padding:6px 12px 6px 6px;min-height:44px;text-align:left;color:inherit}
 .who .av{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.9);color:var(--accent);display:grid;place-items:center;font-weight:800;flex:none}
 .who b{display:block;font-size:16px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -48,7 +48,7 @@ h2{font-size:18px;margin:18px 4px 8px}
 .nb svg{width:20px;height:20px}
 .pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 14px;min-height:36px;font-size:14px;font-weight:600}
 .pill.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.fig{position:relative;height:min(62vh,460px);min-height:300px;touch-action:pan-y;user-select:none}
+.fig{position:relative;height:min(62vh,460px);height:min(62svh,460px);min-height:300px;touch-action:pan-y;user-select:none}
 .zoom{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:6px;font-weight:600}.zoom .nb{width:40px;height:36px;font-size:20px;font-weight:700}
 .fig.mini{height:220px;min-height:200px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -124,7 +124,7 @@ nav.tabs a.on{color:var(--accent)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-variant-numeric:tabular-nums}
 .kv dt{color:var(--mute)}.kv dd{margin:0;text-align:right;font-weight:600}
 .hide{display:none!important}
-@media (prefers-reduced-motion:no-preference){main>*{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+@media (prefers-reduced-motion:no-preference){main.enter>*{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
 </head>
 <body>
@@ -376,13 +376,13 @@ function mountChart(svg,o){charts.set(svg,o);ro.observe(svg);drawChart(svg,o)}
 const half=c=>Math.floor(c/2);
 function setZoom(o,c,fig){c=Math.max(7,Math.min(91,Math.round(c)));if(c===o.count)return;o.count=c;o.start=sel-half(c);S.settings.days=c;drawChart(fig.querySelector('svg'),o);const z=$('#zoomLbl');if(z)z.textContent=t().nDays(c)}
 function bindSwipe(fig,o,onTap){
- const pts=new Map();let x0=null,y0=0,moved=false,base=0,pinch=null,saveT=0;
+ const pts=new Map();let x0=null,y0=0,moved=false,base=0,pinch=null,saveT=0,axis=null;
  const dist=()=>{const [a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
  fig.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pts.size===2){pinch={d0:dist(),c0:o.count};x0=null;moved=true}else if(pts.size===1){x0=e.clientX;y0=e.clientY;moved=false;base=sel;pinch=null}});
+  if(pts.size===2){pinch={d0:dist(),c0:o.count};x0=null;moved=true}else if(pts.size===1){x0=e.clientX;y0=e.clientY;moved=false;base=sel;pinch=null;axis=null}});
  fig.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch&&pts.size>=2){setZoom(o,pinch.c0*pinch.d0/dist(),fig);return}
-  if(x0===null)return;const dx=e.clientX-x0;if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(e.clientY-y0)){moved=true;const cw=fig.clientWidth/o.count,sh=-Math.round(dx/cw);if(base+sh!==sel){sel=base+sh;o.start=sel-half(o.count);drawChart(fig.querySelector('svg'),o);updateStats()}}});
+  if(x0===null)return;const dx=e.clientX-x0,dy=e.clientY-y0;if(!axis&&Math.hypot(dx,dy)>10)axis=Math.abs(dx)>Math.abs(dy)*1.3?'x':'y';if(axis==='x'&&Math.abs(dx)>12){moved=true;const cw=fig.clientWidth/o.count,sh=-Math.round(dx/cw);if(base+sh!==sel){sel=base+sh;o.start=sel-half(o.count);drawChart(fig.querySelector('svg'),o);updateStats()}}});
  const end=e=>{const had=pts.delete(e.pointerId);if(!had)return;
   if(pinch){if(pts.size<2){pinch=null;x0=null;persist()}return}
   if(x0===null)return;if(!moved&&e.type==='pointerup'){const r=fig.getBoundingClientRect(),i=Math.floor((e.clientX-r.left)/(r.width/o.count));onTap(o.start+i)}else if(moved)setSel(sel);x0=null};
@@ -629,7 +629,7 @@ function render(){
  $('#view').innerHTML=ROUTES[r][0]();ROUTES[r][1]();
  const af=$('#addFirst');if(af)af.onclick=()=>editPerson();
 }
-window.addEventListener('hashchange',()=>{document.querySelectorAll('.modal').forEach(m=>m.remove());if(route()==='calendar'){const[y,m]=ymd(sel);calMonth=y*12+m}render();scrollTo(0,0)});
+window.addEventListener('hashchange',()=>{const v=$('#view');v.classList.add('enter');clearTimeout(window._enT);window._enT=setTimeout(()=>v.classList.remove('enter'),300);document.querySelectorAll('.modal').forEach(m=>m.remove());if(route()==='calendar'){const[y,m]=ymd(sel);calMonth=y*12+m}render();scrollTo(0,0)});
 $('#who').onclick=pickPerson;
 $('#btnToday').onclick=()=>{calMonth=null;setSel(todayN())};
 $('#btnShare').onclick=shareDay;
